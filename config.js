@@ -16,7 +16,7 @@ const CONFIG = {
     nome: 'Hotel Estilo Fino — Sistema de Gestão',
     nomeCurto: 'Estilo Fino',
     hotel: 'Hotel Estilo Fino',
-    versao: '1.1.1',
+    versao: '1.1.2',
     prefixoVoucher: 'HEF'
   },
 
@@ -40,6 +40,7 @@ const CONFIG = {
 
   auth: {
     diasSessaoOffline: 30,
+    minutosInatividade: 30,   // sem uso por esse tempo, o sistema pede a senha de novo (também ao reabrir o app)
     minimoSenha: 8,
     cargos: ['Recepção', 'Governança', 'Gerência', 'Financeiro', 'Manutenção', 'Outro']
   },

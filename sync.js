@@ -135,7 +135,7 @@ const SYNC = (function () {
 
   /* ---------- CICLO ---------- */
   async function sincronizar(manual) {
-    if (emExecucao || !ativo() || !AUTH.autenticado()) return { pulado: true };
+    if (emExecucao || !ativo() || !(AUTH.autenticado() || AUTH.travado())) return { pulado: true };
     if (!AUTH.podeEnviar() && navigator.onLine) await AUTH.revalidar();
     if (!AUTH.podeEnviar()) return { pulado: true, sessaoExpirada: true };
     if (!(await online())) { notificar('rede', { online: false }); agendarSegundoPlano(); return { pulado: true, offline: true }; }
@@ -186,7 +186,7 @@ const SYNC = (function () {
   }
   async function tempoReal() {
     try {
-      if (typeof WebSocket === 'undefined' || !ativo() || !AUTH.autenticado()) { rtFechar(); return; }
+      if (typeof WebSocket === 'undefined' || !ativo() || !(AUTH.autenticado() || AUTH.travado())) { rtFechar(); return; }
       if (rt.ws && (rt.ws.readyState === 0 || rt.ws.readyState === 1)) return;
       if (!navigator.onLine) { rtAgendarReconexao(); return; }
       const token = await AUTH.obterTokenAcesso();

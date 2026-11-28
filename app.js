@@ -509,12 +509,77 @@ const APP = (function () {
   /* ===================================================================
    * Entrada no sistema, sincronização e indicadores
    * =================================================================== */
+  /* ===================================================================
+   * Bloqueio de segurança: ao reabrir o sistema ou após inatividade
+   * =================================================================== */
+  const CHAVE_ABERTA = 'hef_sessao_aberta';      // sessionStorage: some quando o app/aba é fechado
+  const CHAVE_ATIVIDADE = 'hef_ultima_atividade'; // localStorage: último toque, clique ou tecla
+  const ss = {
+    get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  };
+  const ls = {
+    get: (k) => { try { return Number(localStorage.getItem(k)) || 0; } catch (e) { return 0; } },
+    set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+  };
+  const limiteInatividade = () => Math.max(1, Number((CONFIG.auth || {}).minutosInatividade) || 30) * 60000;
+  let ultimaAtividade = 0, monitorLigado = false;
+
+  function registrarAtividade(forcar) {
+    const t = Date.now();
+    if (!forcar && t - ultimaAtividade < 15000) return; // grava no máximo a cada 15 s
+    ultimaAtividade = t;
+    ls.set(CHAVE_ATIVIDADE, t);
+  }
+  function inativoDemais() {
+    const ultima = Math.max(ultimaAtividade, ls.get(CHAVE_ATIVIDADE)); // outra aba pode ter registrado uso
+    return !!ultima && Date.now() - ultima > limiteInatividade();
+  }
+  function verificarInatividade() {
+    if (AUTH.autenticado() && inativoDemais()) bloquearTela('inatividade');
+  }
+  function ligarMonitorInatividade() {
+    if (monitorLigado) return;
+    monitorLigado = true;
+    ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(ev =>
+      window.addEventListener(ev, () => { if (AUTH.autenticado() && !inativoDemais()) registrarAtividade(); }, { passive: true, capture: true }));
+    setInterval(verificarInatividade, 20000);
+    // Celular com o app em segundo plano: os relógios param, então confere ao voltar
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verificarInatividade(); });
+    window.addEventListener('focus', verificarInatividade);
+    window.addEventListener('pageshow', verificarInatividade);
+  }
+
+  async function bloquearTela(motivo) {
+    if (!AUTH.autenticado()) return;
+    if (TELAS_PUBLICAS.indexOf(estado.tela) === -1) estado.telaRetorno = estado.tela;
+    $$('.modal-fundo').forEach(m => m.remove());
+    carregando(false);
+    await AUTH.travar();
+    const min = Math.round(limiteInatividade() / 60000);
+    $('#aviso-bloqueio').innerHTML = motivo === 'inatividade'
+      ? '<b>Sessão bloqueada:</b> o sistema ficou mais de ' + min + ' minutos sem uso. Digite sua senha para continuar.'
+      : '<b>Por segurança,</b> digite sua senha para continuar.';
+    $('#aviso-bloqueio').hidden = false;
+    $('#login-senha').value = '';
+    $('#login-erro').textContent = '';
+    const e = AUTH.estado();
+    if (e.emailUltimaConta) $('#login-email').value = e.emailUltimaConta;
+    mostrarPublica('tela-login');
+    setTimeout(() => { try { $('#login-senha').focus(); } catch (er) {} }, 100);
+  }
+
   async function entrarNoSistema() {
+    ss.set(CHAVE_ABERTA, '1');
+    registrarAtividade(true);
+    ligarMonitorInatividade();
+    $('#aviso-bloqueio').hidden = true;
     montarMenus();
     $('#faixa-local').hidden = !AUTH.modoLocal();
     SYNC.iniciar();
     await atualizarIndicadores();
-    mostrarTela(primeiraTela());
+    const volta = estado.telaRetorno; estado.telaRetorno = null;
+    mostrarTela(volta && podeTela(volta) ? volta : primeiraTela());
     if (AUTH.ehAdmin()) setTimeout(verificarPendentesAcesso, 1200);
   }
 
@@ -631,6 +696,7 @@ const APP = (function () {
       : 'Deseja sair agora?', { rotuloOk: 'Sair' });
     if (!r.ok) return;
     await AUTH.sair();
+    $('#aviso-bloqueio').hidden = true;
     mostrarPublica('tela-login');
   }
 
@@ -668,6 +734,11 @@ const APP = (function () {
       navigator.serviceWorker.register('service-worker.js').catch(() => {});
     }
     if (tratarRetornoAuth()) return;
+    // Sistema reaberto (o app ou a aba foi fechado) ou parado além do limite: pede a senha de novo
+    if (AUTH.autenticado() && (!ss.get(CHAVE_ABERTA) || inativoDemais())) {
+      await bloquearTela(ss.get(CHAVE_ABERTA) ? 'inatividade' : 'reabertura');
+      return;
+    }
     if (AUTH.autenticado()) await entrarNoSistema();
     else mostrarPublica('tela-login');
   }

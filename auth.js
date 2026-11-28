@@ -78,7 +78,16 @@ const AUTH = (function () {
     return !!sessao.validadeOffline && agora() < sessao.validadeOffline;
   }
   function autenticado() {
-    return !!(sessao && !sessao.desconectado && sessao.usuarioId && sessao.perfil && sessao.perfil.status === 'ativo');
+    return !!(sessao && !sessao.desconectado && !sessao.travado && sessao.usuarioId && sessao.perfil && sessao.perfil.status === 'ativo');
+  }
+  /** Sessão aberta, mas tela travada (aplicativo fechado ou inatividade): pede a senha de novo.
+   *  Os dados e a fila de envio continuam no aparelho; a sincronização não é interrompida. */
+  function travado() { return !!(sessao && !sessao.desconectado && sessao.travado); }
+  async function travar() {
+    if (!sessao || sessao.desconectado || sessao.travado) return;
+    sessao.travado = true;
+    await DB.kvSet(CHAVE_SESSAO, sessao);
+    notificar();
   }
   function perfil() { return (sessao && sessao.perfil) ? sessao.perfil : null; }
   function usuarioId() { return sessao ? sessao.usuarioId : null; }
@@ -101,7 +110,7 @@ const AUTH = (function () {
 
   function estado() {
     return {
-      autenticado: autenticado(), usuarioId: usuarioId(), perfil: perfil(), ehAdmin: ehAdmin(),
+      autenticado: autenticado(), travado: travado(), usuarioId: usuarioId(), perfil: perfil(), ehAdmin: ehAdmin(),
       podeEnviar: podeEnviar(),
       sessaoVencida: !!(sessao && !sessao.desconectado && !sessao.local && !dentroDaValidadeOffline()),
       emailUltimaConta: sessao ? sessao.email : null,
@@ -274,6 +283,7 @@ const AUTH = (function () {
     }
     if (!(await conferirSenhaLocal(senha, g.credencial))) throw new Error('Senha incorreta.');
     g.desconectado = false;
+    g.travado = false;
     await gravarSessao(g);
     return estado();
   }
@@ -446,7 +456,7 @@ const AUTH = (function () {
   return {
     iniciar, estado, aoMudar, configurado, modoLocal,
     cadastrar, validarSenha, validarCadastro, entrar, entrarOffline, entrarAuto, sair, recuperarSenha, revalidar,
-    autenticado, podeEnviar, usuarioId, perfil, ehAdmin, nivel, podeVer, podeEditar,
+    autenticado, travado, travar, podeEnviar, usuarioId, perfil, ehAdmin, nivel, podeVer, podeEditar,
     obterToken, cabecalhosAutenticados, obterTokenAcesso, informarSituacao, atualizarMeusDados, admin
   };
 })();

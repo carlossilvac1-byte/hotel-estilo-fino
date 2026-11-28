@@ -1,4 +1,4 @@
 Hotel Estilo Fino — Sistema de Gestão
-versão publicada: 1.1.1 (cancelar e excluir voucher; check-in por engano pode ser anulado com estorno dos consumos)
-anterior: 1.1.0 (frigobar e produtos com estoque; tarifas por contratante com prazo e comissão; tela Lançar no quarto)
-atualizado em: 2026-10-28
+versão publicada: 1.1.2 (bloqueio de segurança: pede a senha ao reabrir o sistema e após 30 minutos sem uso)
+anterior: 1.1.1 (cancelar e excluir voucher)
+atualizado em: 2026-11-28
