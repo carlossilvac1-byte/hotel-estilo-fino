@@ -127,8 +127,38 @@ const PDFGEN = (function () {
     } catch (e) {}
     fonte(doc, 'normal', 7, COR.apoio); doc.text('QR code de validação', qx + qw / 2, y + vh - 4, { align: 'center' });
 
+    // Pix (chave + QR code)
+    y = 172;
+    if (h && (h.pixChave || h.pixCodigo) && p.status !== 'cancelada') {
+      const ph = 46;
+      fill(doc, [251, 247, 239]); draw(doc, [201, 185, 152]); doc.setLineWidth(0.3); doc.roundedRect(M, y, pw, ph, 3, 3, 'FD');
+      let tx = M + 6;
+      if (h.pixCodigo) {
+        try {
+          const qr = qrcode(0, 'M'); qr.addData(h.pixCodigo); qr.make();
+          const n = qr.getModuleCount(), lado = 38, cel = lado / n, x0 = M + 4, y0 = y + 4;
+          fill(doc, [255, 255, 255]); doc.rect(x0 - 1, y0 - 1, lado + 2, lado + 2, 'F');
+          fill(doc, COR.escuro);
+          for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) doc.rect(x0 + c * cel, y0 + r * cel, cel + 0.02, cel + 0.02, 'F');
+          tx = x0 + lado + 7;
+        } catch (e) {}
+      }
+      const tw = M + pw - 5 - tx;
+      fonte(doc, 'bold', 7.5, COR.apoio); doc.text('PAGAMENTO VIA PIX', tx, y + 8);
+      fonte(doc, 'normal', 9, [59, 53, 50]);
+      doc.text(doc.splitTextToSize(limpar(h.pixCodigo ? 'Abra o app do seu banco, escolha Pix e aponte a câmera para o QR code' + (h.pixChave ? ', ou pague pela chave:' : '.') : 'Pague pela chave Pix:'), tw).slice(0, 2), tx, y + 14);
+      if (h.pixChave) { fonte(doc, 'bold', 12, COR.texto); doc.text(caber(doc, h.pixChave, tw), tx, y + 25); }
+      fonte(doc, 'normal', 8.5, COR.apoio);
+      doc.text(limpar('Valor da reserva: ' + brl(p.total) + '. Envie o comprovante pelo WhatsApp do hotel.'), tx, y + 32);
+      if (h.pixCodigo) {
+        fonte(doc, 'normal', 6, COR.apoio);
+        doc.text(doc.splitTextToSize('Pix copia e cola: ' + h.pixCodigo, tw).slice(0, 3), tx, y + 37);
+      }
+      y += ph + 8;
+    }
+
     // Observações
-    y = 176;
+    y = Math.max(y, 176);
     fonte(doc, 'bold', 7.5, COR.apoio); doc.text('OBSERVAÇÕES', M, y);
     fonte(doc, 'normal', 9.5, [59, 53, 50]);
     let yy = y + 6;

@@ -230,6 +230,8 @@ const DB = (function () {
     return {
       nome: 'Hotel Estilo Fino', endereco: '', cidade: 'Ribeiro Gonçalves', uf: 'PI', telefone: '', email: '',
       cnpj: '', horaCheckin: '14:00', horaCheckout: '12:00',
+      pixChave: 'hotelestilofino@gmail.com',
+      pixCodigo: '00020101021126950014BR.GOV.BCB.PIX2573pix-qr.mercadopago.com/instore/ol/v2/AAs4DIXb9WMdSviOHbL87g2Pn8Ap35KNU0ov5204000053039865802BR5925ESTILO FINO COMERCIO E SE6009SAO PAULO62080504mpis6304C0E2',
       politica: 'Apresente este voucher e um documento com foto no check-in. Cancelamento sem custo até 48h antes da entrada.'
     };
   }

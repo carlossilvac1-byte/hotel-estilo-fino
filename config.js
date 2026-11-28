@@ -16,7 +16,7 @@ const CONFIG = {
     nome: 'Hotel Estilo Fino — Sistema de Gestão',
     nomeCurto: 'Estilo Fino',
     hotel: 'Hotel Estilo Fino',
-    versao: '1.1.2',
+    versao: '1.1.3',
     prefixoVoucher: 'HEF'
   },
 

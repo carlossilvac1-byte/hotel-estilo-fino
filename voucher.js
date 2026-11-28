@@ -50,16 +50,30 @@ const VOUCHER = (function () {
     };
   }
 
-  function qrSVG(texto, tam) {
+  function qrSVG(texto, tam, rotulo) {
     try {
       const qr = qrcode(0, 'M'); qr.addData(unescape(encodeURIComponent(texto))); qr.make();
       const n = qr.getModuleCount(); let p = '';
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) p += 'M' + x + ' ' + y + 'h1v1h-1z';
-      return '<svg viewBox="0 0 ' + n + ' ' + n + '" width="' + (tam || 96) + '" height="' + (tam || 96) + '" shape-rendering="crispEdges" aria-label="QR code de validação"><path d="' + p + '" fill="#231F20"/></svg>';
+      return '<svg viewBox="0 0 ' + n + ' ' + n + '" width="' + (tam || 96) + '" height="' + (tam || 96) + '" shape-rendering="crispEdges" aria-label="' + (rotulo || 'QR code de validação') + '"><path d="' + p + '" fill="#231F20"/></svg>';
     } catch (e) { return ''; }
   }
   function textoQR(p) {
     return p.hotel.nome + ' | Voucher ' + p.codigo + ' | ' + p.nome + ' | Quarto ' + p.quarto + ' | ' + dataBR(p.entrada) + ' a ' + dataBR(p.saida) + ' | ' + p.noites + ' noite(s)';
+  }
+
+  /** Bloco de pagamento via Pix (chave + QR code), quando configurado em Ajustes > Dados do hotel. */
+  function temPix(p) { return !!(p.hotel && (p.hotel.pixChave || p.hotel.pixCodigo) && p.status !== 'cancelada'); }
+  function pixHTML(p) {
+    if (!temPix(p)) return '';
+    const h = p.hotel;
+    return '<div class="v-pix">' + (h.pixCodigo ? '<div class="v-pix-qr">' + qrSVG(h.pixCodigo, 132, 'QR code Pix') + '</div>' : '') +
+      '<div class="pilha" style="gap:6px;min-width:0;flex:1 1 220px"><span class="vk">Pagamento via Pix</span>' +
+      '<span style="font-size:13px;color:#3B3532">' + (h.pixCodigo ? 'Abra o app do seu banco, escolha Pix e aponte a câmera para o QR code' + (h.pixChave ? ', ou pague pela chave' : '') : 'Pague pela chave Pix') + ':</span>' +
+      (h.pixChave ? '<span class="v-pix-chave">' + esc(h.pixChave) + '</span>' : '') +
+      '<span style="font-size:12px;color:#5E5750">Valor da reserva: <b>' + brl(p.total) + '</b>. Envie o comprovante pelo WhatsApp do hotel.</span>' +
+      (h.pixCodigo ? '<details class="v-pix-cc"><summary>Pix copia e cola</summary><code>' + esc(h.pixCodigo) + '</code></details>' : '') +
+      '</div></div>';
   }
 
   function previewHTML(p) {
@@ -85,6 +99,7 @@ const VOUCHER = (function () {
       '<div class="l apoio"><span>Taxas e ISS</span><span>inclusos</span></div>' +
       '<div class="t"><b>Total da reserva</b><b style="font-size:24px">' + brl(p.total) + '</b></div></div>' +
       '<div class="v-qr">' + qrSVG(textoQR(p)) + '<span style="font-size:11px;color:#5E5750">QR code de validação</span></div></div>' +
+      pixHTML(p) +
       '<div class="pilha" style="gap:6px;font-size:13px;color:#3B3532;line-height:1.5"><span class="vk">Observações</span>' +
       (p.obs ? '<span>' + esc(p.obs) + '</span>' : '') + '<span>' + esc(h.politica || '') + '</span></div></div>' +
       '<div class="v-rodape"><span>' + esc(end) + '</span><span>' + esc(cont) + '</span></div></article>';
@@ -332,7 +347,10 @@ const VOUCHER = (function () {
       'Entrada: ' + dataBR(p.entrada) + ' a partir das ' + (h.horaCheckin || '14:00') + '\n' +
       'Saída: ' + dataBR(p.saida) + ' até as ' + (h.horaCheckout || '12:00') + '\n' +
       'Noites: ' + p.noites + ' · ' + p.pessoas + '\nRegime: ' + p.regime + '\n' +
-      'Total: ' + brl(p.total) + ' (' + p.pagamento + ')\n' + (p.obs ? '\nObservações: ' + p.obs + '\n' : '') +
+      'Total: ' + brl(p.total) + ' (' + p.pagamento + ')\n' +
+      (temPix(p) && h.pixChave ? '\nPagamento via Pix — chave: ' + h.pixChave + '\n' : '') +
+      (temPix(p) && h.pixCodigo ? 'Pix copia e cola: ' + h.pixCodigo + '\n' : '') +
+      (p.obs ? '\nObservações: ' + p.obs + '\n' : '') +
       '\n' + (h.politica || '') + (h.telefone ? '\n\nDúvidas: ' + h.telefone : '');
   }
 

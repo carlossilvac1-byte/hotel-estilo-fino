@@ -1,4 +1,4 @@
 Hotel Estilo Fino — Sistema de Gestão
-versão publicada: 1.1.2 (bloqueio de segurança: pede a senha ao reabrir o sistema e após 30 minutos sem uso)
-anterior: 1.1.1 (cancelar e excluir voucher)
+versão publicada: 1.1.3 (Pix no voucher: chave e QR code na tela, no PDF, na impressão e na mensagem ao hóspede; configurável em Ajustes > Dados do hotel)
+anterior: 1.1.2 (pede a senha ao reabrir o sistema e após 30 minutos sem uso)
 atualizado em: 2026-11-28

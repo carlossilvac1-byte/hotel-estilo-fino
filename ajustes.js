@@ -329,12 +329,19 @@ const AJUSTES = (function () {
       '<label class="fld">Horário de check-in<input type="time" name="horaCheckin" value="' + esc(h.horaCheckin) + '"' + dis + '></label>' +
       '<label class="fld">Horário de check-out<input type="time" name="horaCheckout" value="' + esc(h.horaCheckout) + '"' + dis + '></label></div>' +
       '<label class="fld">Política exibida no voucher<textarea name="politica" maxlength="600"' + dis + '>' + esc(h.politica) + '</textarea></label>' +
+      '<h2 style="margin-top:6px">Pix para pagamento</h2><p class="apoio" style="margin:0">A chave e o QR code aparecem no voucher (tela, PDF e impressão) e na mensagem enviada ao hóspede. Deixe em branco para não exibir.</p>' +
+      '<div class="grade-campos"><label class="fld largo">Chave Pix<input name="pixChave" value="' + esc(h.pixChave) + '" placeholder="E-mail, CPF/CNPJ, celular ou chave aleatória"' + dis + '></label></div>' +
+      '<label class="fld">Código do QR code Pix (Pix copia e cola)<textarea name="pixCodigo" maxlength="600" style="font-family:monospace;font-size:12px" placeholder="Começa com 000201…"' + dis + '>' + esc(h.pixCodigo) + '</textarea>' +
+      '<span class="dica">Copie o “Pix copia e cola” do QR code do banco ou da maquininha. O sistema gera o QR code a partir dele.</span></label>' +
       (edita ? '<div class="rodape-form"><button type="submit" class="btn btn-escuro">Salvar dados do hotel</button></div>' : '') + '</form>';
     APP.aplicarMascaras(box);
     $('#cf-hotel').onsubmit = async (e) => {
       e.preventDefault();
       const v = APP.lerForm($('#cf-hotel'));
       if (!v.nome) { APP.aviso('Informe o nome do hotel.', 'erro'); return; }
+      v.pixChave = String(v.pixChave || '').trim();
+      v.pixCodigo = String(v.pixCodigo || '').replace(/\s+/g, '');
+      if (v.pixCodigo && !/^000201/.test(v.pixCodigo)) { APP.aviso('O código Pix copia e cola deve começar com 000201. Confira o código copiado.', 'erro', 8); return; }
       const atual = await DB.obter('parametros', 'hotel');
       await DB.salvar('parametros', Object.assign({}, atual || { id: 'hotel' }, { id: 'hotel', dados: Object.assign({}, h, v) }));
       APP.aviso('Dados do hotel salvos.', 'sucesso');
